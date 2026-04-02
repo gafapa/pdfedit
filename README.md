@@ -9,6 +9,7 @@ Browser-based PDF editor with no backend. It lets users edit text content and re
 - Faithful page rendering through `pdf.js` on a `<canvas>`
 - Inline text editing with double-click activation
 - Drag-and-drop text block repositioning
+- Rotation-aware overlays and export for non-horizontal text
 - Font-family detection for serif, sans-serif, and monospace styles
 - Text color extraction from the original PDF drawing operators
 - PDF export through `pdf-lib` that hides original text and redraws modified content
@@ -54,7 +55,7 @@ npm run preview
 ## Data Flow
 
 1. The user selects or drops a PDF file.
-2. `parsePDF()` loads the document with `pdf.js`, extracts text blocks, font hints, and text colors, then prepares per-page view state.
+2. `parsePDF()` loads the document with `pdf.js`, using a bundled local worker, then extracts text blocks, font hints, rotation, and text colors before preparing per-page view state.
 3. `renderPage()` draws the selected page to a canvas.
 4. React overlays each text block as an absolutely positioned editable layer on top of the canvas.
 5. `exportPDF()` covers the original text with white rectangles and redraws only modified blocks into a downloadable PDF.
@@ -65,6 +66,7 @@ npm run preview
 - Screen space uses a top-left origin and CSS pixels.
 - Rendering and overlay placement use `SCALE = 1.5`.
 - Drag updates are translated back into PDF coordinates before export.
+- Parsed rotation is preserved in the overlay and in exported text.
 
 ## Limitations
 

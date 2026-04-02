@@ -7,10 +7,10 @@
 ## Runtime Flow
 
 1. `src/App.jsx` receives a PDF file from `Dropzone`.
-2. `src/utils/pdfParser.js` loads the PDF with `pdf.js`, extracts page text items, derives font metadata, and inspects drawing operators to recover text colors.
+2. `src/utils/pdfParser.js` loads the PDF with `pdf.js`, extracts page text items, derives font metadata, preserves text rotation, and inspects drawing operators to recover text colors.
 3. Each parsed page becomes a `pageData` object with canvas dimensions and a list of editable blocks.
 4. `src/components/PDFEditor.jsx` keeps the parsed document state, selected page, selected block, and export state.
-5. `src/components/PDFPage.jsx` renders the active page canvas and places `TextBlock` overlays above it.
+5. `src/components/PDFPage.jsx` renders the active page canvas, places `TextBlock` overlays above it, and draws white cover layers for dirty or currently edited text.
 6. `src/components/TextBlock.jsx` handles drag interactions and inline text editing.
 7. `src/utils/pdfExporter.js` reopens the original bytes with `pdf-lib`, covers the original text positions, and redraws only dirty blocks before saving.
 
@@ -24,6 +24,7 @@
 ### `src/components/Dropzone.jsx`
 
 - Accepts PDF input through drag-and-drop or file selection.
+- Falls back to filename validation when the browser does not provide a PDF MIME type.
 - Converts the chosen file into an `ArrayBuffer` for parsing.
 
 ### `src/components/PDFEditor.jsx`
@@ -36,29 +37,30 @@
 ### `src/components/PDFPage.jsx`
 
 - Calls `renderPage()` when the current page changes.
-- Adds white cover overlays for dirty blocks so stale canvas text is hidden.
+- Adds white cover overlays for dirty blocks and the currently edited block so stale canvas text is hidden.
 - Mounts one `TextBlock` per parsed text item.
 
 ### `src/components/TextBlock.jsx`
 
 - Provides drag behavior with window-level mouse listeners.
 - Opens inline edit mode on double-click.
+- Applies the parsed screen rotation so overlays match rotated source text.
 - Shows live text only for dirty blocks while untouched blocks remain visually backed by the original canvas text.
 
 ### `src/utils/pdfParser.js`
 
-- Configures the `pdf.js` worker from a CDN URL tied to the installed package version.
+- Bundles the `pdf.js` worker through Vite so parsing does not depend on a third-party CDN at runtime.
 - Exports `SCALE = 1.5`, used consistently for rendering and overlay placement.
 - Uses `getTextContent({ disableCombineTextItems: true })` so each text item is individually editable.
 - Uses `getOperatorList()` to match text draw operations with inferred fill colors.
-- Produces a normalized block model for the editor.
+- Produces a normalized block model for the editor, including text rotation metadata.
 
 ### `src/utils/pdfExporter.js`
 
 - Loads the original document bytes with `PDFDocument.load()`.
 - Pre-embeds the standard Helvetica, Times, and Courier font variants.
 - Maps parsed font hints to the closest PDF standard font.
-- Draws a white rectangle over the original text bounds, then redraws edited text at the current PDF coordinates using the preserved RGB color when available.
+- Draws a white rectangle over the original text bounds, then redraws edited text at the current PDF coordinates using the preserved RGB color and rotation when available.
 
 ## Data Model
 
@@ -77,6 +79,8 @@ Each parsed text block contains:
   pdfX,
   pdfY,
   pdfFontSize,
+  pdfRotation,
+  screenRotation,
   origPdfX,
   origPdfY,
   origWidth,
@@ -91,6 +95,7 @@ Key points:
 
 - `x` and `y` are mutable screen coordinates.
 - `pdfX` and `pdfY` are mutable PDF coordinates used for export.
+- `pdfRotation` and `screenRotation` preserve text orientation between PDF space and screen space.
 - `orig*` fields preserve the original location for canvas coverage and export cleanup.
 - `isDirty` decides whether a block must be redrawn during export.
 
@@ -111,6 +116,8 @@ screenY = viewportHeight - pdfY * SCALE
 newPdfX = oldPdfX + dx / SCALE
 newPdfY = oldPdfY - dy / SCALE
 ```
+
+- Rotation is derived from the text transform matrix and mirrored for screen-space rendering.
 
 ## Constraints and Tradeoffs
 

@@ -11,12 +11,13 @@ export default function App() {
   const handleFileLoaded = useCallback(async (arrayBuffer, fileName) => {
     setLoading(true)
     setError(null)
+
     try {
       const { pdfDocument, pages } = await parsePDF(arrayBuffer)
       setPdfData({ originalBytes: arrayBuffer, pdfDocument, pages, fileName })
     } catch (err) {
       console.error(err)
-      setError('No se pudo cargar el PDF. Asegúrate de que el archivo sea válido.')
+      setError('Could not load the PDF. Make sure the file is valid.')
     } finally {
       setLoading(false)
     }
@@ -26,7 +27,7 @@ export default function App() {
     return (
       <div className="loading-screen">
         <div className="spinner" />
-        <p>Cargando PDF…</p>
+        <p>Loading PDF...</p>
       </div>
     )
   }
@@ -44,7 +45,7 @@ export default function App() {
     <div className="home">
       <div className="home-header">
         <h1>PDF Editor</h1>
-        <p>Edita el texto y reposiciona bloques directamente en tu PDF</p>
+        <p>Edit text and reposition blocks directly in your PDF</p>
       </div>
       {error && <div className="error-msg">{error}</div>}
       <Dropzone onFileLoaded={handleFileLoaded} />

@@ -6,4 +6,15 @@ export default defineConfig({
   optimizeDeps: {
     include: ['pdfjs-dist'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('pdfjs-dist')) return 'pdfjs'
+          if (id.includes('pdf-lib')) return 'pdf-lib'
+          if (id.includes('react')) return 'react-vendor'
+        },
+      },
+    },
+  },
 })

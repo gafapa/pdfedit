@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect, useCallback } from 'react'
 
 export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit }) {
-  const [editing,   setEditing]   = useState(false)
+  const [editing, setEditing] = useState(false)
   const [editValue, setEditValue] = useState(block.text)
   const inputRef = useRef(null)
 
@@ -23,28 +23,32 @@ export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit 
 
   const handleMouseDown = useCallback((e) => {
     if (editing) return
+
     e.preventDefault()
     e.stopPropagation()
     onSelect(block.id)
 
     const startX = e.clientX
     const startY = e.clientY
-    const origX  = block.x
-    const origY  = block.y
+    const originX = block.x
+    const originY = block.y
     let moved = false
 
-    const onMouseMove = (e) => {
-      const dx = e.clientX - startX
-      const dy = e.clientY - startY
+    const onMouseMove = (moveEvent) => {
+      const dx = moveEvent.clientX - startX
+      const dy = moveEvent.clientY - startY
+
       if (!moved && (Math.abs(dx) > 3 || Math.abs(dy) > 3)) moved = true
-      if (moved) onMove(block.id, origX + dx, origY + dy)
+      if (moved) onMove(block.id, originX + dx, originY + dy)
     }
+
     const onMouseUp = () => {
       window.removeEventListener('mousemove', onMouseMove)
-      window.removeEventListener('mouseup',   onMouseUp)
+      window.removeEventListener('mouseup', onMouseUp)
     }
+
     window.addEventListener('mousemove', onMouseMove)
-    window.addEventListener('mouseup',   onMouseUp)
+    window.addEventListener('mouseup', onMouseUp)
   }, [editing, block, onSelect, onMove])
 
   const handleDoubleClick = useCallback((e) => {
@@ -53,25 +57,20 @@ export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit 
     setEditValue(block.text)
   }, [block.text])
 
-  const fi = block.fontInfo ?? { bold: false, italic: false, family: 'sans', cssFamily: 'sans-serif' }
+  const fontInfo = block.fontInfo ?? {
+    bold: false,
+    italic: false,
+    family: 'sans',
+    cssFamily: 'sans-serif',
+  }
 
-  // CSS color from extracted PDF color ([r,g,b] in 0-1)
   const [r, g, b] = block.pdfColor ?? [0, 0, 0]
   const cssColor = `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`
-
-  const fontStyle = {
-    fontFamily: fi.cssFamily,
-    fontWeight: fi.bold   ? 'bold'   : 'normal',
-    fontStyle:  fi.italic ? 'italic' : 'normal',
-    fontSize:   block.pdfFontSize * 1.5,
-    lineHeight: 1.2,
-  }
 
   const classes = [
     'text-block',
     isSelected ? 'selected' : '',
-    editing    ? 'editing'  : '',
-    // 'dirty' drives the white-background style when the block has been changed
+    editing ? 'editing' : '',
     block.isDirty && !editing ? 'dirty' : '',
   ].filter(Boolean).join(' ')
 
@@ -79,18 +78,24 @@ export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit 
     <div
       className={classes}
       style={{
-        left:       block.x,
-        top:        block.y,
-        width:      block.width,
-        minHeight:  block.height,
-        cursor:     editing ? 'text' : 'move',
+        left: block.x,
+        top: block.y,
+        width: block.width,
+        minHeight: block.height,
+        cursor: editing ? 'text' : 'move',
         userSelect: editing ? 'text' : 'none',
-        zIndex:     isSelected || editing ? 20 : 2,
-        ...fontStyle,
+        zIndex: isSelected || editing ? 20 : 2,
+        transform: `rotate(${block.screenRotation ?? 0}deg)`,
+        transformOrigin: 'top left',
+        fontFamily: fontInfo.cssFamily,
+        fontWeight: fontInfo.bold ? 'bold' : 'normal',
+        fontStyle: fontInfo.italic ? 'italic' : 'normal',
+        fontSize: block.pdfFontSize * 1.5,
+        lineHeight: 1.2,
       }}
       onMouseDown={handleMouseDown}
       onDoubleClick={handleDoubleClick}
-      title={`Fuente: ${fi.rawName || '?'}  |  doble clic = editar · arrastrar = mover`}
+      title={`Font: ${fontInfo.rawName || '?'} | double-click to edit | drag to move`}
     >
       {editing ? (
         <input
@@ -100,24 +105,25 @@ export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit 
           onChange={(e) => setEditValue(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
-            if (e.key === 'Enter')  { e.preventDefault(); commit() }
-            if (e.key === 'Escape') { setEditValue(block.text); setEditing(false) }
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              commit()
+            }
+
+            if (e.key === 'Escape') {
+              setEditValue(block.text)
+              setEditing(false)
+            }
           }}
           style={{
-            fontSize:   'inherit',
+            fontSize: 'inherit',
             fontFamily: 'inherit',
             fontWeight: 'inherit',
-            fontStyle:  'inherit',
-            color:      cssColor,
+            fontStyle: 'inherit',
+            color: cssColor,
           }}
         />
       ) : (
-        /*
-          ghost-text is transparent for untouched blocks → the canvas text shows through
-          and looks perfect (real embedded font).
-          For dirty blocks the cover div already hides the old canvas text, so we show
-          the updated text in the correct color.
-        */
         <span
           className="ghost-text"
           style={block.isDirty ? { color: cssColor } : {}}

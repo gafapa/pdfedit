@@ -18,7 +18,7 @@ body {
   min-height: 100vh;
 }
 
-/* ── Home / Dropzone ────────────────────────────────── */
+/* Home / Dropzone */
 .home {
   min-height: 100vh;
   display: flex;
@@ -43,17 +43,19 @@ body {
   transition: border-color 0.2s, background 0.2s;
   cursor: pointer;
 }
+
 .dropzone:hover,
 .dropzone.dragging {
   border-color: var(--accent);
   background: rgba(59,130,246,0.06);
 }
+
 .dropzone-inner { display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .dropzone-inner svg { color: var(--text-muted); }
 .dropzone-inner h2 { font-size: 1.2rem; font-weight: 600; }
 .dropzone-inner p  { color: var(--text-muted); font-size: 0.9rem; }
 
-/* ── Buttons ────────────────────────────────────────── */
+/* Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -66,18 +68,24 @@ body {
   cursor: pointer;
   transition: background 0.15s, opacity 0.15s;
 }
+
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
 .btn-ghost {
   background: transparent;
   color: var(--text);
   border: 1px solid var(--border);
 }
+
 .btn-ghost:hover:not(:disabled) { background: var(--surface); }
+
 .btn-primary {
   background: var(--accent);
   color: #fff;
 }
+
 .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+
 .file-btn {
   display: inline-block;
   padding: 10px 20px;
@@ -89,9 +97,10 @@ body {
   cursor: pointer;
   transition: background 0.15s;
 }
+
 .file-btn:hover { background: var(--accent-hover); }
 
-/* ── Editor layout ──────────────────────────────────── */
+/* Editor layout */
 .editor-layout {
   display: flex;
   flex-direction: column;
@@ -110,16 +119,19 @@ body {
   flex-shrink: 0;
   flex-wrap: wrap;
 }
+
 .toolbar-left, .toolbar-right {
   display: flex;
   align-items: center;
   gap: 10px;
 }
+
 .toolbar-center {
   display: flex;
   align-items: center;
   gap: 10px;
 }
+
 .filename {
   font-size: 0.9rem;
   color: var(--text-muted);
@@ -128,8 +140,10 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .page-info { font-size: 0.9rem; color: var(--text-muted); white-space: nowrap; }
 .hint { font-size: 0.8rem; color: var(--text-muted); }
+
 .dirty-badge {
   font-size: 0.75rem;
   background: rgba(59,130,246,0.2);
@@ -156,14 +170,14 @@ body {
   position: relative;
   box-shadow: 0 8px 40px rgba(0,0,0,0.6);
   display: block;
-  line-height: 0; /* prevent canvas gap */
+  line-height: 0;
 }
 
 .pdf-page canvas {
   display: block;
 }
 
-/* ── Text blocks ────────────────────────────────────── */
+/* Text blocks */
 .text-block {
   position: absolute;
   box-sizing: border-box;
@@ -184,9 +198,6 @@ body {
   background: rgba(59,130,246,0.09) !important;
 }
 
-/* Dirty = edited or moved. The cover div behind it provides the white canvas
-   erasure; the block itself needs a solid background so the new text renders
-   cleanly without the old canvas text bleeding through. */
 .text-block.dirty {
   background: #fff !important;
 }
@@ -194,17 +205,15 @@ body {
 .text-block.editing {
   border: 1.5px solid var(--accent) !important;
   background: #fff !important;
-  /* z-index is set inline so it beats sibling blocks */
 }
 
 .text-block .ghost-text {
   display: block;
   white-space: pre;
-  color: transparent; /* unchanged blocks: canvas text shows through perfectly */
+  color: transparent;
   pointer-events: none;
   line-height: 1.2;
 }
-/* color override for dirty blocks is applied via inline style in TextBlock.jsx */
 
 .text-block input {
   width: 100%;
@@ -218,7 +227,7 @@ body {
   padding: 0;
 }
 
-/* ── Loading / Error ────────────────────────────────── */
+/* Loading / Error */
 .loading-screen {
   min-height: 100vh;
   display: flex;
@@ -237,6 +246,7 @@ body {
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
+
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .error-msg {
