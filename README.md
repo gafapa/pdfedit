@@ -1,95 +1,82 @@
 # PDF Editor
 
-Editor web de PDFs sin backend. Edita el texto y reposiciona bloques directamente en el navegador.
+Browser-based PDF editor with no backend. It lets users edit text content and reposition text blocks directly in the browser.
 
 ![PDF Editor](https://img.shields.io/badge/React-18-61dafb?logo=react) ![Vite](https://img.shields.io/badge/Vite-5-646cff?logo=vite) ![pdf.js](https://img.shields.io/badge/pdf.js-4-ff6600) ![pdf-lib](https://img.shields.io/badge/pdf--lib-1.17-blue)
 
-## Características
+## Features
 
-- **Renderizado fiel** — cada página se dibuja en `<canvas>` vía pdf.js con las fuentes embebidas originales
-- **Edición inline** — doble clic sobre cualquier bloque de texto para editarlo
-- **Reposicionamiento** — arrastra bloques a cualquier posición de la página
-- **Detección de fuentes** — detecta familia (serif / sans-serif / mono), negrita e itálica; el export usa el font estándar PDF más cercano
-- **Color de texto** — extrae el color original de cada bloque mediante el operator list de pdf.js y lo preserva en el export
-- **Export** — descarga el PDF modificado; el texto original se tapa con un rectángulo blanco y se redibuja en la nueva posición/contenido
-- **Multipágina** — navegación entre páginas con controles en la barra superior
-- **Sin backend** — todo ocurre en el navegador, no se envía ningún fichero a ningún servidor
+- Faithful page rendering through `pdf.js` on a `<canvas>`
+- Inline text editing with double-click activation
+- Drag-and-drop text block repositioning
+- Font-family detection for serif, sans-serif, and monospace styles
+- Text color extraction from the original PDF drawing operators
+- PDF export through `pdf-lib` that hides original text and redraws modified content
+- Multi-page navigation inside the editor toolbar
+- Fully client-side workflow with no file uploads to any server
 
-## Uso
+## Usage
 
+```text
+Drop a PDF -> double-click text to edit -> drag text to move -> download the updated PDF
 ```
-Arrastra tu PDF → haz doble clic para editar · arrastra para mover → Descargar PDF
-```
 
-## Instalación
+## Installation
 
-Requiere Node.js ≥ 18 (gestionado con nvm).
+Node.js 18 or newer is required.
 
 ```bash
 git clone https://github.com/gafapa/pdfedit.git
 cd pdfedit
 npm install
-npm run dev        # http://localhost:5173
+npm run dev
 ```
+
+The development server runs on `http://localhost:5173`.
 
 ```bash
-npm run build      # build de producción → dist/
-npm run preview    # sirve el build de producción
+npm run build
+npm run preview
 ```
 
-## Arquitectura
+## Project Structure
 
-Flujo de datos:
+| Path | Responsibility |
+| --- | --- |
+| `src/App.jsx` | Application entry flow, upload state, loading state, and error handling |
+| `src/components/Dropzone.jsx` | File picker and drag-and-drop upload UI |
+| `src/components/PDFEditor.jsx` | Page navigation, block mutation handlers, and export trigger |
+| `src/components/PDFPage.jsx` | Page canvas rendering plus overlay composition |
+| `src/components/TextBlock.jsx` | Individual text block drag and inline edit behavior |
+| `src/utils/pdfParser.js` | `pdf.js` worker setup, text extraction, font parsing, and page rendering |
+| `src/utils/pdfExporter.js` | `pdf-lib` export pipeline and standard-font mapping |
 
-```
-PDF file
-  └─ parsePDF()        pdf.js   → extrae bloques de texto + colores + info de fuente
-  └─ renderPage()      pdf.js   → dibuja cada página en <canvas>
-  └─ overlay React              → divs absolutos sobre el canvas (drag + edit)
-  └─ exportPDF()       pdf-lib  → tapa original con rect blanco · redibuja modificado
-```
+## Data Flow
 
-**Archivos clave:**
+1. The user selects or drops a PDF file.
+2. `parsePDF()` loads the document with `pdf.js`, extracts text blocks, font hints, and text colors, then prepares per-page view state.
+3. `renderPage()` draws the selected page to a canvas.
+4. React overlays each text block as an absolutely positioned editable layer on top of the canvas.
+5. `exportPDF()` covers the original text with white rectangles and redraws only modified blocks into a downloadable PDF.
 
-| Archivo | Responsabilidad |
-|---|---|
-| `src/utils/pdfParser.js` | Worker de pdf.js (CDN), `parsePDF()`, `renderPage()`, extracción de colores vía `getOperatorList` |
-| `src/utils/pdfExporter.js` | Exportación con pdf-lib: cubre original → redibuja con font estándar + color original |
-| `src/components/PDFEditor.jsx` | Estado global, navegación de páginas, handlers de drag/edit/export |
-| `src/components/PDFPage.jsx` | Canvas + divs de cobertura (blancos) + overlays de texto por página |
-| `src/components/TextBlock.jsx` | Bloque individual: drag (mousedown), edición (dblclick → input) |
+## Coordinate Model
 
-**Sistema de coordenadas:**
+- PDF space uses a bottom-left origin and point units.
+- Screen space uses a top-left origin and CSS pixels.
+- Rendering and overlay placement use `SCALE = 1.5`.
+- Drag updates are translated back into PDF coordinates before export.
 
-- **PDF space**: origen abajo-izquierda, y hacia arriba, unidades = puntos
-- **Screen space**: origen arriba-izquierda, y hacia abajo, px a `SCALE = 1.5`
-- Conversión: `screenX = pdfX × SCALE`, `screenY = viewportHeight − pdfY × SCALE`
-- En drag: `newPdfX = pdfX + dx/SCALE`, `newPdfY = pdfY − dy/SCALE`
+## Limitations
 
-**Shape de un bloque:**
+- Export uses PDF standard fonts as the closest approximation to embedded source fonts.
+- Password-protected PDFs may fail to load.
+- Complex color spaces can degrade to a simpler RGB fallback during export.
 
-```js
-{
-  id, pageIndex,
-  x, y,           // posición actual en pantalla (mutable)
-  origX, origY,   // posición original en pantalla (inmutable, para cover divs)
-  width, height,  // px en pantalla
-  pdfX, pdfY,     // baseline PDF actual (mutable, se actualiza al arrastrar)
-  pdfFontSize,    // tamaño en unidades PDF
-  origPdfX, origPdfY, origWidth,  // coords originales PDF (para rect blanco en export)
-  text,           // contenido actual (mutable)
-  fontInfo,       // { bold, italic, family, cssFamily, rawName }
-  pdfColor,       // [r, g, b] rango 0-1
-  isDirty,        // true si fue editado o movido → se redibuja en el export
-}
-```
+## Documentation
 
-## Limitaciones
+- Architecture details: `ARCHITECTURE.md`
+- Working conventions and repository rules: `RULES.md`
 
-- El export sustituye las fuentes embebidas por los 14 fonts estándar PDF (Helvetica, Times Roman, Courier en sus variantes bold/italic). El contenido y posición se preservan; el aspecto tipográfico puede variar.
-- Los PDFs con contraseña fallarán al cargar.
-- El color de texto siempre se toma del estado de relleno (`setFillRGBColor`); PDFs con colores especiales (CMYK spot, patrones) pueden exportarse en negro.
-
-## Licencia
+## License
 
 MIT
