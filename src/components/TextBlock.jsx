@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect, useCallback } from 'react'
+import { SCALE } from '../utils/pdfParser'
 
 export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit }) {
   const [editing, setEditing] = useState(false)
@@ -67,6 +68,7 @@ export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit 
   const [r, g, b] = block.pdfColor ?? [0, 0, 0]
   const cssColor = `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`
 
+
   const classes = [
     'text-block',
     isSelected ? 'selected' : '',
@@ -90,7 +92,7 @@ export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit 
         fontFamily: fontInfo.cssFamily,
         fontWeight: fontInfo.bold ? 'bold' : 'normal',
         fontStyle: fontInfo.italic ? 'italic' : 'normal',
-        fontSize: block.pdfFontSize * 1.5,
+        fontSize: block.pdfFontSize * SCALE,
         lineHeight: 1.2,
       }}
       onMouseDown={handleMouseDown}

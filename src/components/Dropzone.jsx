@@ -21,7 +21,7 @@ export default function Dropzone({ onFileLoaded }) {
   const onDrop = useCallback((e) => {
     e.preventDefault()
     setDragging(false)
-    process(e.dataTransfer.files[0])
+    if (e.dataTransfer.files.length > 0) process(e.dataTransfer.files[0])
   }, [process])
 
   return (

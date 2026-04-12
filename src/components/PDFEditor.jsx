@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import PDFPage from './PDFPage'
 import { exportPDF } from '../utils/pdfExporter'
 import { SCALE } from '../utils/pdfParser'
@@ -58,7 +58,7 @@ export default function PDFEditor({ pdfData, onClose }) {
     patchBlock(pageIndex, blockId, { text: newText })
   }, [patchBlock])
 
-  const handleExport = async () => {
+  const handleExport = useCallback(async () => {
     setExporting(true)
 
     try {
@@ -79,9 +79,26 @@ export default function PDFEditor({ pdfData, onClose }) {
     } finally {
       setExporting(false)
     }
-  }
+  }, [pdfData, pages])
 
+  const numPages = pages.length
   const dirtyCount = pages.reduce((count, page) => count + page.blocks.filter((block) => block.isDirty).length, 0)
+
+  // Keyboard shortcuts: Ctrl/Cmd+S → export, ArrowLeft/Right → navigate pages
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      const mod = e.ctrlKey || e.metaKey
+      if (mod && e.key === 's') {
+        e.preventDefault()
+        if (!exporting) handleExport()
+      } else if (!e.target.closest('input, textarea')) {
+        if (e.key === 'ArrowLeft')  setCurrentPage((p) => Math.max(0, p - 1))
+        if (e.key === 'ArrowRight') setCurrentPage((p) => Math.min(numPages - 1, p + 1))
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [exporting, numPages, handleExport])
 
   return (
     <div className="editor-layout">
@@ -115,7 +132,7 @@ export default function PDFEditor({ pdfData, onClose }) {
         </div>
 
         <div className="toolbar-right">
-          <span className="hint">Double-click to edit. Drag to move.</span>
+          <span className="hint">Double-click to edit · Drag to move · ← → pages · ⌘S export</span>
           <button
             className="btn btn-primary"
             onClick={handleExport}
