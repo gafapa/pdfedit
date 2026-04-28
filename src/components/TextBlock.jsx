@@ -5,6 +5,11 @@ export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit 
   const [editing, setEditing] = useState(false)
   const [editValue, setEditValue] = useState(block.text)
   const inputRef = useRef(null)
+  const dragCleanupRef = useRef(null)
+
+  useEffect(() => {
+    return () => dragCleanupRef.current?.()
+  }, [])
 
   useEffect(() => {
     if (!editing) setEditValue(block.text)
@@ -43,13 +48,17 @@ export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit 
       if (moved) onMove(block.id, originX + dx, originY + dy)
     }
 
-    const onMouseUp = () => {
+    const cleanup = () => {
       window.removeEventListener('mousemove', onMouseMove)
       window.removeEventListener('mouseup', onMouseUp)
+      dragCleanupRef.current = null
     }
+
+    const onMouseUp = () => cleanup()
 
     window.addEventListener('mousemove', onMouseMove)
     window.addEventListener('mouseup', onMouseUp)
+    dragCleanupRef.current = cleanup
   }, [editing, block, onSelect, onMove])
 
   const handleDoubleClick = useCallback((e) => {

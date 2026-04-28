@@ -75,7 +75,12 @@ export default function PDFEditor({ pdfData, onClose }) {
       URL.revokeObjectURL(url)
     } catch (err) {
       console.error(err)
-      alert('Export failed. Some protected PDFs cannot be modified.')
+      const msg = err?.message?.toLowerCase() ?? ''
+      if (msg.includes('encrypt') || msg.includes('password')) {
+        alert('Export failed: this PDF is password-protected and cannot be modified.')
+      } else {
+        alert(`Export failed: ${err?.message ?? 'unknown error'}`)
+      }
     } finally {
       setExporting(false)
     }

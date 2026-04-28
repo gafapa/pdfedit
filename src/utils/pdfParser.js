@@ -124,10 +124,9 @@ export async function parsePDF(arrayBuffer) {
     const blocks = []
 
     textContent.items.forEach((item, idx) => {
-      const pdfColor = colors[colorIdx] ?? [0, 0, 0]
-      colorIdx++
-
       if (!item.str || !item.str.trim()) return
+
+      const pdfColor = colors[colorIdx++] ?? [0, 0, 0]
 
       const [a, b, c, d, pdfX, pdfY] = item.transform
       const pdfFontSize = Math.hypot(a, b) || Math.hypot(c, d) || Math.abs(d) || 12
