@@ -1,6 +1,20 @@
 import { useRef, useState, useEffect, useCallback } from 'react'
 import { SCALE } from '../utils/pdfParser'
 
+function normalizeColorComponent(value) {
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric)) return 0
+  return Math.max(0, Math.min(1, numeric > 1 ? numeric / 255 : numeric))
+}
+
+function toCssRgb(color) {
+  const [r, g, b] = color.map(normalizeColorComponent)
+  return {
+    cssColor: `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`,
+    luminance: r * 0.2126 + g * 0.7152 + b * 0.0722,
+  }
+}
+
 export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit }) {
   const [editing, setEditing] = useState(false)
   const [editValue, setEditValue] = useState(block.text)
@@ -74,9 +88,9 @@ export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit 
     cssFamily: 'sans-serif',
   }
 
-  const [r, g, b] = block.pdfColor ?? [0, 0, 0]
-  const cssColor = `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`
-
+  const { cssColor, luminance } = toCssRgb(block.pdfColor ?? [0, 0, 0])
+  const textShouldBeVisible = block.isDirty || isSelected
+  const visibleTextColor = block.isDirty && luminance > 0.92 ? '#111827' : cssColor
 
   const classes = [
     'text-block',
@@ -131,13 +145,13 @@ export default function TextBlock({ block, isSelected, onSelect, onMove, onEdit 
             fontFamily: 'inherit',
             fontWeight: 'inherit',
             fontStyle: 'inherit',
-            color: cssColor,
+            color: luminance > 0.92 ? '#111827' : cssColor,
           }}
         />
       ) : (
         <span
           className="ghost-text"
-          style={block.isDirty ? { color: cssColor } : {}}
+          style={textShouldBeVisible ? { color: visibleTextColor } : {}}
         >
           {block.text}
         </span>

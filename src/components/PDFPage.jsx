@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import ImageBlock from './ImageBlock'
 import TextBlock from './TextBlock'
 import { renderPage } from '../utils/pdfParser'
 
@@ -16,20 +17,24 @@ export default function PDFPage({
 
   useEffect(() => {
     if (!pdfDocument || !canvasRef.current) return
-    renderPage(pdfDocument, pageData.pageIndex + 1, canvasRef.current)
+
+    const task = renderPage(pdfDocument, pageData.pageIndex + 1, canvasRef.current)
+    task.promise.catch((err) => {
+      console.error('Could not render PDF page.', err)
+    })
+
+    return () => task.cancel()
   }, [pdfDocument, pageData.pageIndex])
 
   const covers = []
 
   for (const block of pageData.blocks) {
-    if (!block.isDirty && selectedBlockId !== block.id) continue
-
-    const useCurrentPosition = !block.isDirty && selectedBlockId === block.id
+    if (!block.isDirty) continue
 
     covers.push({
-      key: `${useCurrentPosition ? 'selected' : 'dirty'}-${block.id}`,
-      left: (useCurrentPosition ? block.x : block.origX) - PAD,
-      top: (useCurrentPosition ? block.y : block.origY) - PAD,
+      key: `dirty-${block.id}`,
+      left: block.origX - PAD,
+      top: block.origY - PAD,
       width: block.width + PAD * 2,
       height: block.height + PAD * 2,
       rotation: block.screenRotation ?? 0,
@@ -65,14 +70,26 @@ export default function PDFPage({
       ))}
 
       {pageData.blocks.map((block) => (
-        <TextBlock
-          key={block.id}
-          block={block}
-          isSelected={selectedBlockId === block.id}
-          onSelect={onSelectBlock}
-          onMove={(id, newX, newY) => onMoveBlock(pageData.pageIndex, id, newX, newY)}
-          onEdit={(id, text) => onEditBlock(pageData.pageIndex, id, text)}
-        />
+        block.type === 'image'
+          ? (
+              <ImageBlock
+                key={block.id}
+                block={block}
+                isSelected={selectedBlockId === block.id}
+                onSelect={onSelectBlock}
+                onMove={(id, newX, newY) => onMoveBlock(pageData.pageIndex, id, newX, newY)}
+              />
+            )
+          : (
+              <TextBlock
+                key={block.id}
+                block={block}
+                isSelected={selectedBlockId === block.id}
+                onSelect={onSelectBlock}
+                onMove={(id, newX, newY) => onMoveBlock(pageData.pageIndex, id, newX, newY)}
+                onEdit={(id, text) => onEditBlock(pageData.pageIndex, id, text)}
+              />
+            )
       ))}
     </div>
   )

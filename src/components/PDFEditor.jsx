@@ -3,7 +3,7 @@ import PDFPage from './PDFPage'
 import { exportPDF } from '../utils/pdfExporter'
 import { SCALE } from '../utils/pdfParser'
 
-export default function PDFEditor({ pdfData, onClose }) {
+export default function PDFEditor({ pdfData, messages, onClose }) {
   const [currentPage, setCurrentPage] = useState(0)
   const [selectedBlockId, setSelectedBlockId] = useState(null)
   const [pages, setPages] = useState(pdfData.pages)
@@ -68,7 +68,7 @@ export default function PDFEditor({ pdfData, onClose }) {
       const link = document.createElement('a')
 
       link.href = url
-      link.download = pdfData.fileName.replace(/\.pdf$/i, '_edited.pdf')
+      link.download = pdfData.fileName.replace(/\.pdf$/i, `_${messages.editedSuffix}.pdf`)
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
@@ -77,19 +77,19 @@ export default function PDFEditor({ pdfData, onClose }) {
       console.error(err)
       const msg = err?.message?.toLowerCase() ?? ''
       if (msg.includes('encrypt') || msg.includes('password')) {
-        alert('Export failed: this PDF is password-protected and cannot be modified.')
+        alert(messages.exportPasswordError)
       } else {
-        alert(`Export failed: ${err?.message ?? 'unknown error'}`)
+        alert(messages.exportUnknownError(err?.message ?? 'unknown error'))
       }
     } finally {
       setExporting(false)
     }
-  }, [pdfData, pages])
+  }, [messages, pdfData, pages])
 
   const numPages = pages.length
   const dirtyCount = pages.reduce((count, page) => count + page.blocks.filter((block) => block.isDirty).length, 0)
 
-  // Keyboard shortcuts: Ctrl/Cmd+S → export, ArrowLeft/Right → navigate pages
+  // Keyboard shortcuts: Ctrl/Cmd+S exports, ArrowLeft/Right navigates pages.
   useEffect(() => {
     const onKeyDown = (e) => {
       const mod = e.ctrlKey || e.metaKey
@@ -97,7 +97,7 @@ export default function PDFEditor({ pdfData, onClose }) {
         e.preventDefault()
         if (!exporting) handleExport()
       } else if (!e.target.closest('input, textarea')) {
-        if (e.key === 'ArrowLeft')  setCurrentPage((p) => Math.max(0, p - 1))
+        if (e.key === 'ArrowLeft') setCurrentPage((p) => Math.max(0, p - 1))
         if (e.key === 'ArrowRight') setCurrentPage((p) => Math.min(numPages - 1, p + 1))
       }
     }
@@ -109,11 +109,11 @@ export default function PDFEditor({ pdfData, onClose }) {
     <div className="editor-layout">
       <header className="toolbar">
         <div className="toolbar-left">
-          <button className="btn btn-ghost" onClick={onClose}>Back to upload</button>
+          <button className="btn btn-ghost" onClick={onClose}>{messages.backToUpload}</button>
           <span className="filename" title={pdfData.fileName}>{pdfData.fileName}</span>
           {dirtyCount > 0 && (
             <span className="dirty-badge">
-              {dirtyCount} change{dirtyCount !== 1 ? 's' : ''}
+              {messages.dirtyCount(dirtyCount)}
             </span>
           )}
         </div>
@@ -124,26 +124,26 @@ export default function PDFEditor({ pdfData, onClose }) {
             onClick={() => setCurrentPage((page) => Math.max(0, page - 1))}
             disabled={currentPage === 0}
           >
-            Previous
+            {messages.previous}
           </button>
-          <span className="page-info">Page {currentPage + 1} / {pages.length}</span>
+          <span className="page-info">{messages.pageStatus(currentPage + 1, pages.length)}</span>
           <button
             className="btn btn-ghost"
             onClick={() => setCurrentPage((page) => Math.min(pages.length - 1, page + 1))}
             disabled={currentPage === pages.length - 1}
           >
-            Next
+            {messages.next}
           </button>
         </div>
 
         <div className="toolbar-right">
-          <span className="hint">Double-click to edit · Drag to move · ← → pages · ⌘S export</span>
+          <span className="hint">{messages.editorHint}</span>
           <button
             className="btn btn-primary"
             onClick={handleExport}
             disabled={exporting}
           >
-            {exporting ? 'Exporting...' : 'Download PDF'}
+            {exporting ? messages.exporting : messages.downloadPdf}
           </button>
         </div>
       </header>

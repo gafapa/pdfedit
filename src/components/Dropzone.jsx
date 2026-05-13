@@ -1,22 +1,37 @@
 import { useState, useCallback } from 'react'
+import BrandIcon from './BrandIcon'
 
-export default function Dropzone({ onFileLoaded }) {
+export const MAX_PDF_SIZE_BYTES = 50 * 1024 * 1024
+
+export default function Dropzone({ messages, onFileLoaded, onError }) {
   const [dragging, setDragging] = useState(false)
 
   const process = useCallback(async (file) => {
+    if (!file) return
+
     const isPdf = file && (
       file.type === 'application/pdf' ||
       /\.pdf$/i.test(file.name ?? '')
     )
 
     if (!isPdf) {
-      alert('Please select a PDF file.')
+      onError(messages.selectPdfError)
       return
     }
 
-    const buffer = await file.arrayBuffer()
-    onFileLoaded(buffer, file.name)
-  }, [onFileLoaded])
+    if (file.size > MAX_PDF_SIZE_BYTES) {
+      onError(messages.oversizedPdfError)
+      return
+    }
+
+    try {
+      const buffer = await file.arrayBuffer()
+      onFileLoaded(buffer, file.name)
+    } catch (err) {
+      console.error('Could not read selected PDF.', err)
+      onError(messages.readPdfError)
+    }
+  }, [messages, onError, onFileLoaded])
 
   const onDrop = useCallback((e) => {
     e.preventDefault()
@@ -32,25 +47,12 @@ export default function Dropzone({ onFileLoaded }) {
       onDrop={onDrop}
     >
       <div className="dropzone-inner">
-        <svg
-          width="56"
-          height="56"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-          <polyline points="14 2 14 8 20 8" />
-          <line x1="12" y1="18" x2="12" y2="12" />
-          <polyline points="9 15 12 12 15 15" />
-        </svg>
-        <h2>Drop your PDF here</h2>
-        <p>or click to choose a file</p>
+        <BrandIcon className="dropzone-icon" label={messages.brandIconLabel} size={62} />
+        <h2>{messages.dropTitle}</h2>
+        <p>{messages.dropSubtitle}</p>
+        <p className="dropzone-limit">{messages.fileSizeLimit}</p>
         <label className="file-btn">
-          Select PDF
+          {messages.selectPdf}
           <input
             type="file"
             accept=".pdf,application/pdf"
