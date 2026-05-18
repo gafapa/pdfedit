@@ -255,7 +255,9 @@ async function extractImageBounds(page) {
 }
 
 export async function parsePDF(arrayBuffer) {
-  const pdfDocument = await pdfjsLib.getDocument({ data: arrayBuffer }).promise
+  // pdf.js transfers ArrayBuffer data to its worker, which detaches the source buffer.
+  const pdfJsData = arrayBuffer.slice(0)
+  const pdfDocument = await pdfjsLib.getDocument({ data: pdfJsData }).promise
   const pages = []
 
   for (let pageNum = 1; pageNum <= pdfDocument.numPages; pageNum++) {
